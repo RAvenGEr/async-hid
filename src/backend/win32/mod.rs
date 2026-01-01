@@ -52,7 +52,7 @@ impl Backend for Win32Backend {
 
     async fn open(&self, id: &DeviceId, read: bool, write: bool) -> HidResult<(Option<Self::Reader>, Option<Self::Writer>)> {
         let id = match id {
-            DeviceId::UncPath(p) => PCWSTR::from_raw(p.as_ptr())
+            DeviceId::UncPath(p) => PCWSTR::from_raw(p.as_ptr()),
         };
         let device = Arc::new(Device::open(id, read, write)?);
 
@@ -64,18 +64,18 @@ impl Backend for Win32Backend {
 
         let read_buffer = match read {
             true => Some(IoBuffer::<Readable>::new(device.clone(), caps.InputReportByteLength as usize)?),
-            false => None
+            false => None,
         };
         let write_buffer = match write {
             true => Some(IoBuffer::<Writable>::new(device.clone(), caps.OutputReportByteLength as usize)?),
-            false => None
+            false => None,
         };
         Ok((read_buffer, write_buffer))
     }
 
     async fn open_feature_handle(&self, id: &DeviceId) -> HidResult<Self::FeatureHandle> {
         let id = match id {
-            DeviceId::UncPath(p) => PCWSTR::from_raw(p.as_ptr())
+            DeviceId::UncPath(p) => PCWSTR::from_raw(p.as_ptr()),
         };
 
         let device = Arc::new(Device::open(id, false, false)?);
@@ -99,7 +99,10 @@ fn get_device_information(id: HSTRING) -> HidResult<DeviceInfo> {
         vendor_id: attribs.VendorID,
         usage_id: caps.Usage,
         usage_page: caps.UsagePage,
-        serial_number
+        max_feature_report_length: Some(caps.FeatureReportByteLength),
+        max_input_report_length: Some(caps.InputReportByteLength),
+        max_output_report_length: Some(caps.OutputReportByteLength),
+        serial_number,
     })
 }
 
@@ -128,7 +131,7 @@ pub fn check_error(result: bool) -> windows::core::Result<()> {
     if result {
         Ok(())
     } else {
-        Err(windows::core::Error::from_win32())
+        Err(windows::core::Error::from_thread())
     }
 }
 
@@ -138,7 +141,7 @@ impl From<CONFIGRET> for HidError {
         const UNKNOWN_ERROR: u32 = 0xFFFF;
         let hresult = match unsafe { CM_MapCrToWin32Err(value, UNKNOWN_ERROR) } {
             UNKNOWN_ERROR => E_FAIL,
-            win32 => HRESULT::from_win32(win32)
+            win32 => HRESULT::from_win32(win32),
         };
         HidError::from(windows::core::Error::from(hresult))
     }

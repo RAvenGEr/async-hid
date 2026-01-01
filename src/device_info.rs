@@ -35,7 +35,7 @@ pub enum DeviceId {
     #[cfg(target_os = "linux")]
     DevPath(std::path::PathBuf),
     #[cfg(target_os = "macos")]
-    RegistryEntryId(u64)
+    RegistryEntryId(u64),
 }
 assert_impl_all!(DeviceId: Send, Sync, Unpin);
 
@@ -56,8 +56,14 @@ pub struct DeviceInfo {
     pub usage_id: u16,
     /// The HID usage page
     pub usage_page: u16,
+    /// The maximum input report size in bytes
+    pub max_input_report_length: Option<u16>,
+    /// The maximum output report size in bytes
+    pub max_output_report_length: Option<u16>,
+    /// The maximum feature report size in bytes
+    pub max_feature_report_length: Option<u16>,
     /// The serial number of the device. Might be `None` if the device does not have a serial number or the platform/backend does not support retrieving the serial number.
-    pub serial_number: Option<String>
+    pub serial_number: Option<String>,
 }
 assert_impl_all!(DeviceInfo: Send, Sync, Unpin);
 
@@ -71,7 +77,7 @@ impl DeviceInfo {
 #[derive(Debug, Clone, Hash, Eq, PartialEq)]
 pub enum DeviceEvent {
     Connected(DeviceId),
-    Disconnected(DeviceId)
+    Disconnected(DeviceId),
 }
 
 /// The main entry point of this library
@@ -92,9 +98,9 @@ impl HidBackend {
         let steam = self.0.enumerate().await?.filter_map(|result| match result {
             Ok(info) => Some(Device {
                 backend: self.0.clone(),
-                device_info: info
+                device_info: info,
             }),
-            Err(_) => None
+            Err(_) => None,
         });
         Ok(steam)
     }
@@ -103,7 +109,7 @@ impl HidBackend {
     pub async fn query_devices(&self, id: &DeviceId) -> HidResult<impl Iterator<Item = Device> + use<'_>> {
         Ok(self.0.query_info(id).await?.into_iter().map(|info| Device {
             backend: self.0.clone(),
-            device_info: info
+            device_info: info,
         }))
     }
 
@@ -118,7 +124,7 @@ impl HidBackend {
 /// A HID device that was detected by calling [HidBackend::enumerate]
 pub struct Device {
     backend: Arc<DynBackend>,
-    device_info: DeviceInfo
+    device_info: DeviceInfo,
 }
 
 impl Debug for Device {
